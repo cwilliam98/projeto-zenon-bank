@@ -16,42 +16,45 @@ public class TransactionIngestor {
 
     public static List<Transaction> ingestTransactions(String filePath) {
         List<Transaction> transactions = new ArrayList<>();
-
+        String line = "";
         try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
             LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
             int count = 0;
             br.readLine(); // pula primeira linha (header)
             while (count < 1000 && br.ready()) {
-                String line = br.readLine();
-                String[] fields = line.split(",");
-                if (fields.length == 11) {
-                    var customerOrigem = new CustomerOrigem(
-                            fields[3],
-                            new BigDecimal(fields[4]),
-                            new BigDecimal(fields[5])
-                    );
-                    var customerDestino = new CustomerDestination(
-                            fields[6],
-                            new BigDecimal(fields[7]),
-                            new BigDecimal(fields[8])
-                    );
-                    Transaction transaction = new Transaction(
-                            Long.parseLong(fields[0]),
-                            TransactionType.valueOf(fields[1]),
-                            new BigDecimal(fields[2]),
-                            customerOrigem,
-                            customerDestino,
-                            Boolean.parseBoolean(fields[9]),
-                            Boolean.parseBoolean(fields[10])
-                    );
-                    transactions.add(transaction);
+                line = br.readLine();
+                try {
+                    String[] fields = line.split(",");
+                    if (fields.length == 11) {
+                        var customerOrigem = new CustomerOrigem(
+                                fields[3],
+                                new BigDecimal(fields[4]),
+                                new BigDecimal(fields[5])
+                        );
+                        var customerDestino = new CustomerDestination(
+                                fields[6],
+                                new BigDecimal(fields[7]),
+                                new BigDecimal(fields[8])
+                        );
+                        Transaction transaction = new Transaction(
+                                Long.parseLong(fields[0]),
+                                TransactionType.valueOf(fields[1]),
+                                new BigDecimal(fields[2]),
+                                customerOrigem,
+                                customerDestino,
+                                Boolean.parseBoolean(fields[9]),
+                                Boolean.parseBoolean(fields[10])
+                        );
+                        transactions.add(transaction);
+                    }
+                    count++;
+                } catch (IllegalArgumentException e) {
+                    System.err.println("Erro: " + line + " | " + e.getMessage());
                 }
-                count++;
             }
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error reading transactions file", e);
         }
-        LOGGER.log(Level.INFO, "Finished reading transactions. Total transactions ingested: {0}", transactions.size());
         return transactions;
     }
 }
