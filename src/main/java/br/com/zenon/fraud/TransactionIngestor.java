@@ -1,0 +1,57 @@
+package br.com.zenon.fraud;
+
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+
+public class TransactionIngestor {
+
+    private final static Logger LOGGER = Logger.getLogger(TransactionIngestor.class.getName());
+
+    public static List<Transaction> ingestTransactions(String filePath) {
+        List<Transaction> transactions = new ArrayList<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
+            LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
+            int count = 0;
+            br.readLine(); // pula primeira linha (header)
+            while (count < 1000 && br.ready()) {
+                String line = br.readLine();
+                String[] fields = line.split(",");
+                if (fields.length == 11) {
+                    var customerOrigem = new CustomerOrigem(
+                            fields[3],
+                            new BigDecimal(fields[4]),
+                            new BigDecimal(fields[5])
+                    );
+                    var customerDestino = new CustomerDestination(
+                            fields[6],
+                            new BigDecimal(fields[7]),
+                            new BigDecimal(fields[8])
+                    );
+                    Transaction transaction = new Transaction(
+                            Long.parseLong(fields[0]),
+                            TransactionType.valueOf(fields[1]),
+                            new BigDecimal(fields[2]),
+                            customerOrigem,
+                            customerDestino,
+                            Boolean.parseBoolean(fields[9]),
+                            Boolean.parseBoolean(fields[10])
+                    );
+                    transactions.add(transaction);
+                }
+                count++;
+            }
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Error reading transactions file", e);
+        }
+        LOGGER.log(Level.INFO, "Finished reading transactions. Total transactions ingested: {0}", transactions.size());
+        return transactions;
+    }
+}
