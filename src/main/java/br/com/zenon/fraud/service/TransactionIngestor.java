@@ -10,7 +10,9 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -21,36 +23,17 @@ public class TransactionIngestor {
 
     public static List<Transaction> ingestTransactions(String filePath) {
         List<Transaction> transactions = new ArrayList<>();
-        String line = "";
+        String line;
         try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
             LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
-            int count = 0;
-            br.readLine(); // pula primeira linha (header)
-            while (count < 50000 && br.ready()) {
+            int count = 0; // Skip header
+            br.readLine();
+            while (count < 100000 && br.ready()) {
                 line = br.readLine();
                 try {
                     String[] fields = line.split(",");
                     if (fields.length == 11) {
-                        var customerOrigem = new CustomerOrigem(
-                                fields[3],
-                                new BigDecimal(fields[4]),
-                                new BigDecimal(fields[5])
-                        );
-                        var customerDestino = new CustomerDestination(
-                                fields[6],
-                                new BigDecimal(fields[7]),
-                                new BigDecimal(fields[8])
-                        );
-                        Transaction transaction = new Transaction(
-                                Long.parseLong(fields[0]),
-                                TransactionType.valueOf(fields[1]),
-                                new BigDecimal(fields[2]),
-                                customerOrigem,
-                                customerDestino,
-                                Integer.parseInt(fields[9]) == 1,
-                                Integer.parseInt(fields[9]) == 1
-                        );
-                        transactions.add(transaction);
+                        transactions.add(buildTransaction(fields));
                     }
                     count++;
                 } catch (IllegalArgumentException e) {
@@ -61,5 +44,53 @@ public class TransactionIngestor {
             LOGGER.log(Level.SEVERE, "Error reading transactions file", e);
         }
         return transactions;
+    }
+
+    public static Map<String, Transaction> ingestTransactionsMap(String filePath) {
+        Map<String, Transaction> transactions = new HashMap<>();
+        String line;
+        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
+            LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
+            int count = 0;
+            br.readLine();
+            while (count < 100000 && br.ready()) {
+                line = br.readLine();
+                try {
+                    String[] fields = line.split(",");
+                    if (fields.length == 11) {
+                        var transaction = buildTransaction(fields);
+                        transactions.put(transaction.customerOrigem().nameOrig(), transaction);
+                    }
+                    count++;
+                } catch (IllegalArgumentException e) {
+                    System.err.println("Erro: " + line + " | " + e.getMessage());
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "Error reading transactions file", e);
+        }
+        return transactions;
+    }
+
+    private static Transaction buildTransaction(String[] fields) {
+        var customerOrigem = new CustomerOrigem(
+                fields[3],
+                new BigDecimal(fields[4]),
+                new BigDecimal(fields[5])
+        );
+        var customerDestino = new CustomerDestination(
+                fields[6],
+                new BigDecimal(fields[7]),
+                new BigDecimal(fields[8])
+        );
+        return new Transaction(
+                Long.parseLong(fields[0]),
+                TransactionType.valueOf(fields[1]),
+                new BigDecimal(fields[2]),
+                customerOrigem,
+                customerDestino,
+                Integer.parseInt(fields[9]) == 1,
+                Integer.parseInt(fields[9]) == 1
+        );
     }
 }

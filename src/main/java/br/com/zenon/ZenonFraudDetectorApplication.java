@@ -1,22 +1,40 @@
 package br.com.zenon;
 
-import br.com.zenon.fraud.service.FraudAnalyzer;
+import br.com.zenon.fraud.repository.TransactionListRepository;
+import br.com.zenon.fraud.repository.TransactionMapRepository;
 import br.com.zenon.fraud.service.TransactionIngestor;
 
 public class ZenonFraudDetectorApplication {
 
     public static void main(String[] args) {
-        var transactions = TransactionIngestor.ingestTransactions("data/PS_20174392719_1491204439457_log.csv");
-        var totalFraud = FraudAnalyzer.getFraudTransactions(transactions);
-        var top3Fraud = FraudAnalyzer.getTop3FraudTransactions(transactions);
-        var top5CustomersWithMostFraud = FraudAnalyzer.getTop5CustomersWithMostFraud(transactions);
-        var totalAmountOfFraud = FraudAnalyzer.getTotalAmountOfFraudTransactions(transactions);
-        var fraudCountByTransactionType = FraudAnalyzer.getFraudCountByTransactionType(transactions);
+        var transactionsList = TransactionIngestor.ingestTransactions("data/PS_20174392719_1491204439457_log.csv");
+        var repository = new TransactionListRepository(transactionsList);
 
-            System.out.println("1. Total de transações fraudulentas: " + totalFraud.size());
-            System.out.println("2. Top 3 transações fraudulentas: " + top3Fraud);
-            System.out.println("3. Top 5 clientes com mais fraudes: " + top5CustomersWithMostFraud);
-            System.out.println("4. Valor total das transações fraudulentas: " + totalAmountOfFraud);
-            System.out.println("5. Contagem de fraudes por tipo de transação: " + fraudCountByTransactionType);
+        var transactionsMap = TransactionIngestor.ingestTransactionsMap("data/PS_20174392719_1491204439457_log.csv");
+        var repositoryMap = new TransactionMapRepository(transactionsMap);
+
+        repository.getTransactionByCustomerName("C1231006815")
+                .ifPresentOrElse(System.out::println,
+                        () -> System.out.println("Transaction not found for customer C1231006815"));
+        repository.getTransactionByCustomerName("C12345")
+                .ifPresentOrElse(System.out::println,
+                        () -> System.out.println("Transaction not found for customer C12345"));
+
+        long startTime = System.nanoTime();
+        repository.getTransactionByCustomerName("C707662966")
+                .ifPresentOrElse(System.out::println,
+                        () -> System.out.println("Transaction not found for customer C707662966"));
+        long endTime = System.nanoTime();
+
+        System.out.println("Time for find transaction with List: " + (endTime - startTime) / 1_000_000.0 + " ms");
+
+        long startTimeMap = System.nanoTime();
+        repositoryMap.getTransactionByCustomerName("C707662966")
+                .ifPresentOrElse(System.out::println,
+                        () -> System.out.println("Transaction not found for customer C707662966"));
+        long endTimeMap = System.nanoTime();
+
+        System.out.println("Time for find transactio with map: " + (endTimeMap - startTimeMap) / 1_000_000.0 + " ms");
+
     }
 }
