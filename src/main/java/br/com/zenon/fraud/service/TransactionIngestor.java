@@ -1,4 +1,9 @@
-package br.com.zenon.fraud;
+package br.com.zenon.fraud.service;
+
+import br.com.zenon.fraud.domain.CustomerDestination;
+import br.com.zenon.fraud.domain.CustomerOrigem;
+import br.com.zenon.fraud.domain.Transaction;
+import br.com.zenon.fraud.domain.TransactionType;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -21,7 +26,7 @@ public class TransactionIngestor {
             LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
             int count = 0;
             br.readLine(); // pula primeira linha (header)
-            while (count < 1000 && br.ready()) {
+            while (count < 50000 && br.ready()) {
                 line = br.readLine();
                 try {
                     String[] fields = line.split(",");
@@ -42,8 +47,8 @@ public class TransactionIngestor {
                                 new BigDecimal(fields[2]),
                                 customerOrigem,
                                 customerDestino,
-                                Boolean.parseBoolean(fields[9]),
-                                Boolean.parseBoolean(fields[10])
+                                Integer.parseInt(fields[9]) == 1,
+                                Integer.parseInt(fields[9]) == 1
                         );
                         transactions.add(transaction);
                     }
