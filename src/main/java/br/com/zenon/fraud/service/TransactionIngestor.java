@@ -6,13 +6,11 @@ import br.com.zenon.fraud.domain.Transaction;
 import br.com.zenon.fraud.domain.TransactionType;
 
 import java.io.BufferedReader;
+import java.io.FileInputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -24,18 +22,20 @@ public class TransactionIngestor {
     public static List<Transaction> ingestTransactions(String filePath) {
         List<Transaction> transactions = new ArrayList<>();
         String line;
-        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
+        try (FileInputStream fs = new FileInputStream(filePath)) {
+            Scanner sc = new Scanner(fs);
             LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
-            int count = 0; // Skip header
-            br.readLine();
-            while (count < 100000 && br.ready()) {
-                line = br.readLine();
+            int count = 0;
+            while (count < 100000) {
+                line = sc.nextLine();
+                count++;
+                if (count == 1) continue;
+
                 try {
                     String[] fields = line.split(",");
                     if (fields.length == 11) {
                         transactions.add(buildTransaction(fields));
                     }
-                    count++;
                 } catch (IllegalArgumentException e) {
                     System.err.println("Erro: " + line + " | " + e.getMessage());
                 }

@@ -30,4 +30,17 @@ public record Transaction(
         ValidationUtil.validateNotNull(customerDestination, "customerDestination");
 
     }
+
+    public Transaction(String line) {
+        var lineSplit = line.split(",");
+        this(
+                Long.parseLong(lineSplit[0]),
+                TransactionType.valueOf(lineSplit[1].toUpperCase()),
+                new BigDecimal(lineSplit[2]),
+                new CustomerOrigem(lineSplit[3], new BigDecimal(lineSplit[4]), new BigDecimal(lineSplit[5])),
+                new CustomerDestination(lineSplit[6], new BigDecimal(lineSplit[7]), new BigDecimal(lineSplit[8])),
+                Integer.parseInt(lineSplit[9]) == 1,
+                Integer.parseInt(lineSplit[9]) == 1
+        );
+    }
 }
