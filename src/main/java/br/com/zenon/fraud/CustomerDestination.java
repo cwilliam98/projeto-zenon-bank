@@ -1,8 +1,9 @@
-package br.com.zenon.fraud.domain;
+package br.com.zenon.fraud;
 
 import br.com.zenon.fraud.utils.ValidationUtil;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 public record CustomerDestination(
         String nameDest,

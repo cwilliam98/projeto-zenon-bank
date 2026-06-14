@@ -1,4 +1,4 @@
-package br.com.zenon.fraud.domain;
+package br.com.zenon.fraud;
 
 import br.com.zenon.fraud.utils.ValidationUtil;
 
