@@ -26,7 +26,7 @@ public class TransactionIngestor {
             Scanner sc = new Scanner(fs);
             LOGGER.log(Level.INFO, "Starting to read transactions from file: {0}", filePath);
             int count = 0;
-            while (count < 100000) {
+            while (count < 10000) {
                 line = sc.nextLine();
                 count++;
                 if (count == 1) continue;
@@ -43,6 +43,7 @@ public class TransactionIngestor {
         } catch (IOException e) {
             LOGGER.log(Level.SEVERE, "Error reading transactions file", e);
         }
+        LOGGER.log(Level.INFO, "Finish to read transactions from file: {0}", filePath);
         return transactions;
     }
 
