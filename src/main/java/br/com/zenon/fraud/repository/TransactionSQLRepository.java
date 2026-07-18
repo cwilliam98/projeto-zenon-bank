@@ -8,15 +8,28 @@ import br.com.zenon.fraud.domain.TransactionType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.sql.*;
 import java.util.List;
 import java.util.Optional;
 
 public class TransactionSQLRepository implements TransactionRepository {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/zenon_bank";
+    public static final String INSERT_QUERY = """
+            INSERT INTO transactions (
+                step,
+                type,
+                amount,
+                name_orig,
+                old_balance_org,
+                new_balance_orig,
+                name_dest,
+                old_balance_dest,
+                new_balance_dest,
+                is_fraud,
+                is_flagged_fraud
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """;
+    private static final String URL = "jdbc:mysql://localhost:3306/zenon_bank?rewriteBatchedStatements=true";
     private static final String USER = "zenon";
     private static final String PASSWORD = "zenon123";
 
@@ -91,45 +104,51 @@ public class TransactionSQLRepository implements TransactionRepository {
 
     @Override
     public void save(Transaction transaction) {
-        String sql = """
-                INSERT INTO transactions (
-                    step,
-                    type,
-                    amount,
-                    name_orig,
-                    old_balance_org,
-                    new_balance_orig,
-                    name_dest,
-                    old_balance_dest,
-                    new_balance_dest,
-                    is_fraud,
-                    is_flagged_fraud
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """;
 
         try (Connection connection = conectar();
-             PreparedStatement stmt = connection.prepareStatement(sql)) {
+             PreparedStatement stmt = connection.prepareStatement(INSERT_QUERY)) {
 
-            stmt.setLong(1, transaction.step());
-            stmt.setString(2, transaction.type().name());
-            stmt.setBigDecimal(3, transaction.amount());
-
-            stmt.setString(4, transaction.customerOrigem().nameOrig());
-            stmt.setBigDecimal(5, transaction.customerOrigem().oldbalanceOrg());
-            stmt.setBigDecimal(6, transaction.customerOrigem().newbalanceOrig());
-
-            stmt.setString(7, transaction.customerDestination().nameDest());
-            stmt.setBigDecimal(8, transaction.customerDestination().oldbalanceDest());
-            stmt.setBigDecimal(9, transaction.customerDestination().newbalanceDest());
-
-            stmt.setBoolean(10, transaction.isFraud());
-            stmt.setBoolean(11, transaction.isFlaggedFraud());
+            buildStatement(transaction, stmt);
 
             stmt.executeUpdate();
 
         } catch (SQLException e) {
             e.printStackTrace();
         }
+    }
+
+    public void saveAll(List<Transaction> transactions) {
+
+        try (Connection connection = conectar()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement stmt = connection.prepareStatement(INSERT_QUERY)) {
+                for (Transaction transaction : transactions) {
+                    buildStatement(transaction, stmt);
+                    stmt.addBatch();
+                }
+                stmt.executeBatch();
+                connection.commit();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void buildStatement(Transaction transaction, PreparedStatement stmt) throws SQLException {
+        stmt.setLong(1, transaction.step());
+        stmt.setString(2, transaction.type().name());
+        stmt.setBigDecimal(3, transaction.amount());
+
+        stmt.setString(4, transaction.customerOrigem().nameOrig());
+        stmt.setBigDecimal(5, transaction.customerOrigem().oldbalanceOrg());
+        stmt.setBigDecimal(6, transaction.customerOrigem().newbalanceOrig());
+
+        stmt.setString(7, transaction.customerDestination().nameDest());
+        stmt.setBigDecimal(8, transaction.customerDestination().oldbalanceDest());
+        stmt.setBigDecimal(9, transaction.customerDestination().newbalanceDest());
+
+        stmt.setBoolean(10, transaction.isFraud());
+        stmt.setBoolean(11, transaction.isFlaggedFraud());
     }
 
     public void deleteAll() {

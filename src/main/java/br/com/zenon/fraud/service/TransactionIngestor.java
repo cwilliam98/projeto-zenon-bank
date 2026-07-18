@@ -4,6 +4,7 @@ import br.com.zenon.fraud.domain.CustomerDestination;
 import br.com.zenon.fraud.domain.CustomerOrigem;
 import br.com.zenon.fraud.domain.Transaction;
 import br.com.zenon.fraud.domain.TransactionType;
+import br.com.zenon.fraud.utils.IngestorUtil;
 
 import java.io.BufferedReader;
 import java.io.FileInputStream;
@@ -34,7 +35,7 @@ public class TransactionIngestor {
                 try {
                     String[] fields = line.split(",");
                     if (fields.length == 11) {
-                        transactions.add(buildTransaction(fields));
+                        transactions.add(IngestorUtil.buildTransaction(fields));
                     }
                 } catch (IllegalArgumentException e) {
                     System.err.println("Erro: " + line + " | " + e.getMessage());
@@ -59,7 +60,7 @@ public class TransactionIngestor {
                 try {
                     String[] fields = line.split(",");
                     if (fields.length == 11) {
-                        var transaction = buildTransaction(fields);
+                        var transaction = IngestorUtil.buildTransaction(fields);
                         transactions.put(transaction.customerOrigem().nameOrig(), transaction);
                     }
                     count++;
@@ -73,25 +74,4 @@ public class TransactionIngestor {
         return transactions;
     }
 
-    private static Transaction buildTransaction(String[] fields) {
-        var customerOrigem = new CustomerOrigem(
-                fields[3],
-                new BigDecimal(fields[4]),
-                new BigDecimal(fields[5])
-        );
-        var customerDestino = new CustomerDestination(
-                fields[6],
-                new BigDecimal(fields[7]),
-                new BigDecimal(fields[8])
-        );
-        return new Transaction(
-                Long.parseLong(fields[0]),
-                TransactionType.valueOf(fields[1]),
-                new BigDecimal(fields[2]),
-                customerOrigem,
-                customerDestino,
-                Integer.parseInt(fields[9]) == 1,
-                Integer.parseInt(fields[9]) == 1
-        );
-    }
 }
